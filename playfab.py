@@ -11,12 +11,15 @@ COSMETICS = {
 
 
 
-async def get_playfab_config():
+async def get_playfab_data():
 
     config = await get_config()
 
+
     if not config:
         return None
+
+
 
     return {
         "title_id": config[1],
@@ -26,36 +29,50 @@ async def get_playfab_config():
 
 
 
-async def check_player(playfab_id):
 
-    config = await get_playfab_config()
+async def check_player(
+    playfab_id
+):
 
-    if not config:
+    data = await get_playfab_data()
+
+
+    if not data:
         return False
 
 
+
     url = (
-        f"https://{config['title_id']}.playfabapi.com/"
+        f"https://{data['title_id']}.playfabapi.com/"
         "Admin/GetUserAccountInfo"
     )
 
 
+
     headers = {
-        "X-SecretKey": config["secret_key"],
+
+        "X-SecretKey": data["secret_key"],
+
         "Content-Type": "application/json"
+
     }
 
 
-    data = {
+
+    body = {
+
         "PlayFabId": playfab_id
+
     }
+
 
 
     response = requests.post(
         url,
         headers=headers,
-        json=data
+        json=body
     )
+
 
 
     return response.status_code == 200
@@ -69,10 +86,13 @@ async def add_cosmetic(
     cosmetic
 ):
 
-    config = await get_playfab_config()
 
-    if not config:
+    data = await get_playfab_data()
+
+
+    if not data:
         return False
+
 
 
     item_id = COSMETICS.get(
@@ -85,27 +105,34 @@ async def add_cosmetic(
 
 
 
+
     url = (
-        f"https://{config['title_id']}.playfabapi.com/"
+        f"https://{data['title_id']}.playfabapi.com/"
         "Admin/GrantItemsToUsers"
     )
 
 
+
     headers = {
-        "X-SecretKey": config["secret_key"],
+
+        "X-SecretKey": data["secret_key"],
+
         "Content-Type": "application/json"
+
     }
 
 
 
-    data = {
+    body = {
 
         "ItemGrants": [
 
             {
+
                 "PlayFabId": playfab_id,
 
                 "ItemId": item_id
+
             }
 
         ]
@@ -117,8 +144,9 @@ async def add_cosmetic(
     response = requests.post(
         url,
         headers=headers,
-        json=data
+        json=body
     )
+
 
 
     return response.status_code == 200
