@@ -1,13 +1,16 @@
 import discord
 
 from database import save_config
+from playfab import check_player
+
+from views import CosmeticApproveView
+
 
 
 class SetupModal(discord.ui.Modal, title="Bot Setup"):
 
     title_id = discord.ui.TextInput(
-        label="PlayFab Title ID",
-        placeholder="ABC12"
+        label="PlayFab Title ID"
     )
 
     secret_key = discord.ui.TextInput(
@@ -28,7 +31,11 @@ class SetupModal(discord.ui.Modal, title="Bot Setup"):
     )
 
 
-    async def on_submit(self, interaction):
+    async def on_submit(
+        self,
+        interaction: discord.Interaction
+    ):
+
 
         await save_config(
             self.title_id.value,
@@ -41,13 +48,17 @@ class SetupModal(discord.ui.Modal, title="Bot Setup"):
 
 
         await interaction.response.send_message(
-            "Setup completato",
+            "Configurazione salvata.",
             ephemeral=True
         )
 
 
 
-class StaffApplicationModal(discord.ui.Modal, title="Staff Application"):
+
+class StaffApplicationModal(
+    discord.ui.Modal,
+    title="Staff Application"
+):
 
 
     name = discord.ui.TextInput(
@@ -62,6 +73,10 @@ class StaffApplicationModal(discord.ui.Modal, title="Staff Application"):
         label="PlayFab ID"
     )
 
+    discord_name = discord.ui.TextInput(
+        label="Nome Discord"
+    )
+
     age = discord.ui.TextInput(
         label="Età"
     )
@@ -70,18 +85,22 @@ class StaffApplicationModal(discord.ui.Modal, title="Staff Application"):
         label="Conoscenza regole 1/10"
     )
 
-
     reason = discord.ui.TextInput(
         label="Perché vuoi entrare nello staff?",
         style=discord.TextStyle.paragraph
     )
 
 
-    async def on_submit(self, interaction):
+    async def on_submit(
+        self,
+        interaction
+    ):
+
 
         embed = discord.Embed(
             title="Nuova Staff Application"
         )
+
 
         embed.add_field(
             name="Nome",
@@ -96,6 +115,11 @@ class StaffApplicationModal(discord.ui.Modal, title="Staff Application"):
         embed.add_field(
             name="PlayFab",
             value=self.playfab.value
+        )
+
+        embed.add_field(
+            name="Discord",
+            value=self.discord_name.value
         )
 
         embed.add_field(
@@ -115,7 +139,7 @@ class StaffApplicationModal(discord.ui.Modal, title="Staff Application"):
 
 
         await interaction.response.send_message(
-            "Application inviata",
+            "Application inviata.",
             ephemeral=True
         )
 
@@ -126,9 +150,17 @@ class StaffApplicationModal(discord.ui.Modal, title="Staff Application"):
 
 
 
-class CosmeticModal(discord.ui.Modal):
 
-    def __init__(self, cosmetic):
+
+class CosmeticModal(
+    discord.ui.Modal
+):
+
+
+    def __init__(
+        self,
+        cosmetic
+    ):
 
         self.cosmetic = cosmetic
 
@@ -137,22 +169,42 @@ class CosmeticModal(discord.ui.Modal):
         )
 
 
+
     playfab = discord.ui.TextInput(
         label="PlayFab ID"
     )
-
 
     channel = discord.ui.TextInput(
         label="Link TikTok/YouTube"
     )
 
-
     video = discord.ui.TextInput(
-        label="Link video gioco"
+        label="Link video del gioco"
     )
 
 
-    async def on_submit(self, interaction):
+
+    async def on_submit(
+        self,
+        interaction
+    ):
+
+
+        valid = await check_player(
+            self.playfab.value
+        )
+
+
+        if not valid:
+
+            await interaction.response.send_message(
+                "PlayFab ID non valido.",
+                ephemeral=True
+            )
+
+            return
+
+
 
         embed = discord.Embed(
             title="Creator Cosmetic Request"
@@ -160,12 +212,12 @@ class CosmeticModal(discord.ui.Modal):
 
 
         embed.add_field(
-            name="Cosmetico",
+            name="Cosmetic",
             value=self.cosmetic
         )
 
         embed.add_field(
-            name="PlayFab",
+            name="PlayFab ID",
             value=self.playfab.value
         )
 
@@ -181,11 +233,15 @@ class CosmeticModal(discord.ui.Modal):
 
 
         await interaction.response.send_message(
-            "Richiesta inviata",
+            "Richiesta inviata.",
             ephemeral=True
         )
 
 
         await interaction.channel.send(
-            embed=embed
-      )
+            embed=embed,
+            view=CosmeticApproveView(
+                self.playfab.value,
+                self.cosmetic
+            )
+        )
