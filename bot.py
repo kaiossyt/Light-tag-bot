@@ -3,6 +3,13 @@ from discord.ext import commands
 
 from config import TOKEN
 from database import init_db
+from tickets import ticket_channel_created
+
+from views import (
+    TicketDashboardView,
+    TicketTypeView,
+    CosmeticChoiceView
+)
 
 
 intents = discord.Intents.all()
@@ -19,28 +26,35 @@ async def on_ready():
 
     await init_db()
 
-    print(
-        f"Online come {bot.user}"
-    )
+    print(f"Online come {bot.user}")
+
+    # View persistenti
+    bot.add_view(TicketDashboardView())
+    bot.add_view(TicketTypeView())
+    bot.add_view(CosmeticChoiceView())
+
 
     try:
-
         synced = await bot.tree.sync()
-
-        print(
-            f"{len(synced)} comandi caricati"
-        )
+        print(f"Slash commands caricati: {len(synced)}")
 
     except Exception as e:
-        print(e)
+        print(f"Errore sync: {e}")
+
+
+
+@bot.event
+async def on_guild_channel_create(channel):
+
+    await ticket_channel_created(channel)
 
 
 
 @bot.tree.command(
     name="ping",
-    description="Test bot"
+    description="Controlla se il bot funziona"
 )
-async def ping(interaction):
+async def ping(interaction: discord.Interaction):
 
     await interaction.response.send_message(
         "Pong!"
