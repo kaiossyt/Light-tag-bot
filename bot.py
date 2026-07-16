@@ -2,15 +2,15 @@ import discord
 from discord.ext import commands
 
 from config import TOKEN
-from database import init_db
+from database import init_db, get_config
 
+from modals import SetupModal
 from tickets import ticket_channel_created
 
 from views import (
     TicketDashboardView,
     TicketTypeView,
-    CosmeticChoiceView,
-    CosmeticApproveView
+    CosmeticChoiceView
 )
 
 
@@ -34,7 +34,6 @@ async def on_ready():
     )
 
 
-    # View persistenti
     bot.add_view(
         TicketDashboardView()
     )
@@ -53,14 +52,115 @@ async def on_ready():
         synced = await bot.tree.sync()
 
         print(
-            f"Comandi sincronizzati: {len(synced)}"
+            f"Comandi caricati: {len(synced)}"
         )
 
     except Exception as e:
 
         print(
-            f"Errore sincronizzazione: {e}"
+            e
         )
+
+
+
+
+@bot.tree.command(
+    name="setup",
+    description="Configura il bot"
+)
+async def setup(
+    interaction: discord.Interaction
+):
+
+    if not interaction.user.guild_permissions.administrator:
+
+        await interaction.response.send_message(
+            "Non hai permessi.",
+            ephemeral=True
+        )
+
+        return
+
+
+
+    await interaction.response.send_modal(
+        SetupModal()
+    )
+
+
+
+
+
+@bot.tree.command(
+    name="ticketpanel",
+    description="Invia il pannello ticket"
+)
+async def ticketpanel(
+    interaction: discord.Interaction
+):
+
+
+    config = await get_config()
+
+
+    if not config:
+
+        await interaction.response.send_message(
+            "Prima fai /setup.",
+            ephemeral=True
+        )
+
+        return
+
+
+
+    channel_id = int(
+        config[3]
+    )
+
+
+    channel = bot.get_channel(
+        channel_id
+    )
+
+
+    if not channel:
+
+        await interaction.response.send_message(
+            "Canale non trovato.",
+            ephemeral=True
+        )
+
+        return
+
+
+
+    embed = discord.Embed(
+        title="Support Ticket",
+        description=
+        """
+Apri un ticket scegliendo il motivo.
+
+🛠 Supporto
+👮 Staff Application
+🎨 Creator Cosmetic
+        """
+    )
+
+
+    await channel.send(
+        embed=embed,
+        view=TicketDashboardView()
+    )
+
+
+    await interaction.response.send_message(
+        "Dashboard inviata.",
+        ephemeral=True
+    )
+
+
+
 
 
 
@@ -73,9 +173,11 @@ async def on_guild_channel_create(channel):
 
 
 
+
+
 @bot.tree.command(
     name="ping",
-    description="Controlla il bot"
+    description="Test bot"
 )
 async def ping(
     interaction: discord.Interaction
@@ -84,6 +186,7 @@ async def ping(
     await interaction.response.send_message(
         "Pong!"
     )
+
 
 
 
