@@ -6,31 +6,27 @@ from modals import (
 )
 
 from playfab import add_cosmetic
-
 from utils import is_staff
 
 
 class TicketTypeView(discord.ui.View):
 
     def __init__(self):
-        super().__init__(
-            timeout=None
-        )
+        super().__init__(timeout=None)
 
 
     @discord.ui.select(
+        custom_id="ticket_type_select",
         placeholder="Scegli il motivo del ticket",
         options=[
             discord.SelectOption(
                 label="Supporto",
                 value="support"
             ),
-
             discord.SelectOption(
                 label="Helper/Staff Application",
                 value="staff"
             ),
-
             discord.SelectOption(
                 label="Creator Cosmetic",
                 value="creator"
@@ -43,11 +39,18 @@ class TicketTypeView(discord.ui.View):
         select: discord.ui.Select
     ):
 
-
         scelta = select.values[0]
 
 
-        if scelta == "staff":
+        if scelta == "support":
+
+            await interaction.response.send_message(
+                "Uno staff arriverà presto.",
+                ephemeral=True
+            )
+
+
+        elif scelta == "staff":
 
             await interaction.response.send_modal(
                 StaffApplicationModal()
@@ -56,84 +59,68 @@ class TicketTypeView(discord.ui.View):
 
         elif scelta == "creator":
 
-            view = CosmeticChoiceView()
-
             await interaction.response.send_message(
-                "Scegli il badge richiesto",
-                view=view,
+                "Scegli il cosmetic richiesto:",
+                view=CosmeticChoiceView(),
                 ephemeral=True
             )
-
-
-        else:
-
-            await interaction.response.send_message(
-                "Uno staff arriverà presto",
-                ephemeral=True
-            )
-
 
 
 
 class CosmeticChoiceView(discord.ui.View):
 
     def __init__(self):
-        super().__init__(
-            timeout=60
-        )
+        super().__init__(timeout=None)
 
 
     @discord.ui.button(
         label="AA Badge",
-        style=discord.ButtonStyle.primary
+        style=discord.ButtonStyle.primary,
+        custom_id="cosmetic_aa"
     )
     async def aa(
         self,
-        interaction,
-        button
+        interaction: discord.Interaction,
+        button: discord.ui.Button
     ):
 
         await interaction.response.send_modal(
-            CosmeticModal(
-                "AA Badge"
-            )
+            CosmeticModal("AA Badge")
         )
 
 
 
     @discord.ui.button(
         label="Finger Painter",
-        style=discord.ButtonStyle.primary
+        style=discord.ButtonStyle.primary,
+        custom_id="cosmetic_finger"
     )
     async def finger(
         self,
-        interaction,
-        button
+        interaction: discord.Interaction,
+        button: discord.ui.Button
     ):
 
         await interaction.response.send_modal(
-            CosmeticModal(
-                "Finger Painter"
-            )
+            CosmeticModal("Finger Painter")
         )
+
 
 
     @discord.ui.button(
         label="Illustrator",
-        style=discord.ButtonStyle.primary
+        style=discord.ButtonStyle.primary,
+        custom_id="cosmetic_illustrator"
     )
     async def illustrator(
         self,
-        interaction,
-        button
+        interaction: discord.Interaction,
+        button: discord.ui.Button
     ):
 
         await interaction.response.send_modal(
-            CosmeticModal(
-                "Illustrator"
-            )
+            CosmeticModal("Illustrator")
         )
-
 
 
 
@@ -141,23 +128,22 @@ class CosmeticChoiceView(discord.ui.View):
 class TicketDashboardView(discord.ui.View):
 
     def __init__(self):
-        super().__init__(
-            timeout=None
-        )
+        super().__init__(timeout=None)
 
 
     @discord.ui.button(
         label="Apri Ticket",
-        style=discord.ButtonStyle.green
+        style=discord.ButtonStyle.success,
+        custom_id="open_ticket_button"
     )
     async def open_ticket(
         self,
-        interaction,
-        button
+        interaction: discord.Interaction,
+        button: discord.ui.Button
     ):
 
         await interaction.response.send_message(
-            "Scegli il motivo",
+            "Perché hai creato questo ticket?",
             view=TicketTypeView(),
             ephemeral=True
         )
@@ -167,10 +153,13 @@ class TicketDashboardView(discord.ui.View):
 
 class CosmeticApproveView(discord.ui.View):
 
-    def __init__(self, user_id, cosmetic):
-        super().__init__(
-            timeout=None
-        )
+    def __init__(
+        self,
+        user_id,
+        cosmetic
+    ):
+
+        super().__init__(timeout=None)
 
         self.user_id = user_id
         self.cosmetic = cosmetic
@@ -179,51 +168,66 @@ class CosmeticApproveView(discord.ui.View):
 
     @discord.ui.button(
         label="Approva",
-        style=discord.ButtonStyle.green
+        style=discord.ButtonStyle.success,
+        custom_id="approve_cosmetic"
     )
     async def approve(
         self,
-        interaction,
-        button
+        interaction: discord.Interaction,
+        button: discord.ui.Button
     ):
 
         if not await is_staff(interaction.user):
-            return await interaction.response.send_message(
-                "Non hai permessi",
+
+            await interaction.response.send_message(
+                "Non hai permessi.",
                 ephemeral=True
             )
 
+            return
 
-        await add_cosmetic(
+
+        result = await add_cosmetic(
             self.user_id,
             self.cosmetic
         )
 
 
-        await interaction.response.send_message(
-            "Cosmetico assegnato"
-        )
+        if result:
 
+            await interaction.response.send_message(
+                "Cosmetico assegnato."
+            )
+
+        else:
+
+            await interaction.response.send_message(
+                "Errore durante l'assegnazione."
+            )
 
 
 
     @discord.ui.button(
         label="Rifiuta",
-        style=discord.ButtonStyle.red
+        style=discord.ButtonStyle.danger,
+        custom_id="deny_cosmetic"
     )
     async def deny(
         self,
-        interaction,
-        button
+        interaction: discord.Interaction,
+        button: discord.ui.Button
     ):
 
         if not await is_staff(interaction.user):
-            return await interaction.response.send_message(
-                "Non hai permessi",
+
+            await interaction.response.send_message(
+                "Non hai permessi.",
                 ephemeral=True
             )
 
+            return
+
 
         await interaction.response.send_message(
-            "Richiesta rifiutata"
-      )
+            "Richiesta rifiutata."
+    )
