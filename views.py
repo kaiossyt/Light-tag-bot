@@ -9,6 +9,7 @@ from playfab import add_cosmetic
 from utils import is_staff
 
 
+
 class TicketTypeView(discord.ui.View):
 
     def __init__(self):
@@ -35,8 +36,8 @@ class TicketTypeView(discord.ui.View):
     )
     async def select_callback(
         self,
-        interaction: discord.Interaction,
-        select: discord.ui.Select
+        interaction,
+        select
     ):
 
         scelta = select.values[0]
@@ -60,10 +61,11 @@ class TicketTypeView(discord.ui.View):
         elif scelta == "creator":
 
             await interaction.response.send_message(
-                "Scegli il cosmetic richiesto:",
+                "Scegli il cosmetic:",
                 view=CosmeticChoiceView(),
                 ephemeral=True
             )
+
 
 
 
@@ -80,8 +82,8 @@ class CosmeticChoiceView(discord.ui.View):
     )
     async def aa(
         self,
-        interaction: discord.Interaction,
-        button: discord.ui.Button
+        interaction,
+        button
     ):
 
         await interaction.response.send_modal(
@@ -97,8 +99,8 @@ class CosmeticChoiceView(discord.ui.View):
     )
     async def finger(
         self,
-        interaction: discord.Interaction,
-        button: discord.ui.Button
+        interaction,
+        button
     ):
 
         await interaction.response.send_modal(
@@ -114,13 +116,14 @@ class CosmeticChoiceView(discord.ui.View):
     )
     async def illustrator(
         self,
-        interaction: discord.Interaction,
-        button: discord.ui.Button
+        interaction,
+        button
     ):
 
         await interaction.response.send_modal(
             CosmeticModal("Illustrator")
         )
+
 
 
 
@@ -138,15 +141,17 @@ class TicketDashboardView(discord.ui.View):
     )
     async def open_ticket(
         self,
-        interaction: discord.Interaction,
-        button: discord.ui.Button
+        interaction,
+        button
     ):
 
         await interaction.response.send_message(
-            "Perché hai creato questo ticket?",
+            "Scegli il motivo del ticket:",
             view=TicketTypeView(),
             ephemeral=True
         )
+
+
 
 
 
@@ -173,8 +178,8 @@ class CosmeticApproveView(discord.ui.View):
     )
     async def approve(
         self,
-        interaction: discord.Interaction,
-        button: discord.ui.Button
+        interaction,
+        button
     ):
 
         if not await is_staff(interaction.user):
@@ -187,23 +192,39 @@ class CosmeticApproveView(discord.ui.View):
             return
 
 
+
         result = await add_cosmetic(
             self.user_id,
             self.cosmetic
         )
 
 
+        user = interaction.guild.get_member(
+            int(self.user_id)
+        )
+
+
         if result:
+
+            if user:
+
+                await user.send(
+                    f"La tua richiesta per {self.cosmetic} è stata approvata."
+                )
+
 
             await interaction.response.send_message(
                 "Cosmetico assegnato."
             )
 
+
         else:
 
             await interaction.response.send_message(
-                "Errore durante l'assegnazione."
+                "Errore PlayFab."
             )
+
+
 
 
 
@@ -214,9 +235,10 @@ class CosmeticApproveView(discord.ui.View):
     )
     async def deny(
         self,
-        interaction: discord.Interaction,
-        button: discord.ui.Button
+        interaction,
+        button
     ):
+
 
         if not await is_staff(interaction.user):
 
@@ -228,6 +250,19 @@ class CosmeticApproveView(discord.ui.View):
             return
 
 
+
+        user = interaction.guild.get_member(
+            int(self.user_id)
+        )
+
+
+        if user:
+
+            await user.send(
+                f"La tua richiesta per {self.cosmetic} è stata rifiutata perché non possiede i requisiti."
+            )
+
+
         await interaction.response.send_message(
             "Richiesta rifiutata."
-    )
+            )
