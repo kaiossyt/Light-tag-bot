@@ -1,20 +1,13 @@
 import discord
 
-from modals import (
-    StaffApplicationModal,
-    CosmeticModal
-)
-
 from playfab import add_cosmetic
 from utils import is_staff
-
 
 
 class TicketTypeView(discord.ui.View):
 
     def __init__(self):
         super().__init__(timeout=None)
-
 
     @discord.ui.select(
         custom_id="ticket_type_select",
@@ -36,12 +29,11 @@ class TicketTypeView(discord.ui.View):
     )
     async def select_callback(
         self,
-        interaction,
-        select
+        interaction: discord.Interaction,
+        select: discord.ui.Select
     ):
 
         scelta = select.values[0]
-
 
         if scelta == "support":
 
@@ -50,13 +42,13 @@ class TicketTypeView(discord.ui.View):
                 ephemeral=True
             )
 
-
         elif scelta == "staff":
+
+            from modals import StaffApplicationModal
 
             await interaction.response.send_modal(
                 StaffApplicationModal()
             )
-
 
         elif scelta == "creator":
 
@@ -67,13 +59,10 @@ class TicketTypeView(discord.ui.View):
             )
 
 
-
-
 class CosmeticChoiceView(discord.ui.View):
 
     def __init__(self):
         super().__init__(timeout=None)
-
 
     @discord.ui.button(
         label="AA Badge",
@@ -82,15 +71,15 @@ class CosmeticChoiceView(discord.ui.View):
     )
     async def aa(
         self,
-        interaction,
-        button
+        interaction: discord.Interaction,
+        button: discord.ui.Button
     ):
+
+        from modals import CosmeticModal
 
         await interaction.response.send_modal(
             CosmeticModal("AA Badge")
         )
-
-
 
     @discord.ui.button(
         label="Finger Painter",
@@ -99,15 +88,15 @@ class CosmeticChoiceView(discord.ui.View):
     )
     async def finger(
         self,
-        interaction,
-        button
+        interaction: discord.Interaction,
+        button: discord.ui.Button
     ):
+
+        from modals import CosmeticModal
 
         await interaction.response.send_modal(
             CosmeticModal("Finger Painter")
         )
-
-
 
     @discord.ui.button(
         label="Illustrator",
@@ -116,23 +105,21 @@ class CosmeticChoiceView(discord.ui.View):
     )
     async def illustrator(
         self,
-        interaction,
-        button
+        interaction: discord.Interaction,
+        button: discord.ui.Button
     ):
+
+        from modals import CosmeticModal
 
         await interaction.response.send_modal(
             CosmeticModal("Illustrator")
         )
 
 
-
-
-
 class TicketDashboardView(discord.ui.View):
 
     def __init__(self):
         super().__init__(timeout=None)
-
 
     @discord.ui.button(
         label="Apri Ticket",
@@ -141,34 +128,29 @@ class TicketDashboardView(discord.ui.View):
     )
     async def open_ticket(
         self,
-        interaction,
-        button
+        interaction: discord.Interaction,
+        button: discord.ui.Button
     ):
 
         await interaction.response.send_message(
-            "Scegli il motivo del ticket:",
+            "Perché hai creato questo ticket?",
             view=TicketTypeView(),
             ephemeral=True
         )
-
-
-
-
 
 
 class CosmeticApproveView(discord.ui.View):
 
     def __init__(
         self,
-        user_id,
+        playfab_id,
         cosmetic
     ):
 
         super().__init__(timeout=None)
 
-        self.user_id = user_id
+        self.playfab_id = playfab_id
         self.cosmetic = cosmetic
-
 
 
     @discord.ui.button(
@@ -178,54 +160,33 @@ class CosmeticApproveView(discord.ui.View):
     )
     async def approve(
         self,
-        interaction,
-        button
+        interaction: discord.Interaction,
+        button: discord.ui.Button
     ):
 
         if not await is_staff(interaction.user):
 
-            await interaction.response.send_message(
+            return await interaction.response.send_message(
                 "Non hai permessi.",
                 ephemeral=True
             )
 
-            return
-
-
-
-        result = await add_cosmetic(
-            self.user_id,
+        success = await add_cosmetic(
+            self.playfab_id,
             self.cosmetic
         )
 
-
-        user = interaction.guild.get_member(
-            int(self.user_id)
-        )
-
-
-        if result:
-
-            if user:
-
-                await user.send(
-                    f"La tua richiesta per {self.cosmetic} è stata approvata."
-                )
-
+        if success:
 
             await interaction.response.send_message(
                 "Cosmetico assegnato."
             )
 
-
         else:
 
             await interaction.response.send_message(
-                "Errore PlayFab."
+                "Errore durante l'assegnazione."
             )
-
-
-
 
 
     @discord.ui.button(
@@ -235,34 +196,17 @@ class CosmeticApproveView(discord.ui.View):
     )
     async def deny(
         self,
-        interaction,
-        button
+        interaction: discord.Interaction,
+        button: discord.ui.Button
     ):
-
 
         if not await is_staff(interaction.user):
 
-            await interaction.response.send_message(
+            return await interaction.response.send_message(
                 "Non hai permessi.",
                 ephemeral=True
             )
 
-            return
-
-
-
-        user = interaction.guild.get_member(
-            int(self.user_id)
-        )
-
-
-        if user:
-
-            await user.send(
-                f"La tua richiesta per {self.cosmetic} è stata rifiutata perché non possiede i requisiti."
-            )
-
-
         await interaction.response.send_message(
             "Richiesta rifiutata."
-            )
+        )
