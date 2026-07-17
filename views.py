@@ -46,16 +46,33 @@ class TicketTypeView(discord.ui.View):
 
             if config:
 
-                staff_role = config[5]
+                staff_role_id = config[5]
 
-                await interaction.response.send_message(
-                    f"<@&{staff_role}> nuova richiesta di supporto.",
+                role = interaction.guild.get_role(
+                    int(staff_role_id)
                 )
+
+
+                if role:
+
+                    await interaction.response.send_message(
+                        f"{role.mention} nuova richiesta di supporto.",
+                        allowed_mentions=discord.AllowedMentions(
+                            roles=True
+                        )
+                    )
+
+                else:
+
+                    await interaction.response.send_message(
+                        "Ruolo staff non trovato.",
+                        ephemeral=True
+                    )
 
             else:
 
                 await interaction.response.send_message(
-                    "Uno staff arriverà presto.",
+                    "Configurazione mancante.",
                     ephemeral=True
                 )
 
@@ -87,7 +104,6 @@ class CosmeticChoiceView(discord.ui.View):
 
     def __init__(self):
         super().__init__(timeout=None)
-
 
 
     @discord.ui.button(
@@ -153,7 +169,6 @@ class TicketDashboardView(discord.ui.View):
 
     def __init__(self):
         super().__init__(timeout=None)
-
 
 
     @discord.ui.button(
@@ -230,8 +245,6 @@ class CosmeticApproveView(discord.ui.View):
             await interaction.response.send_message(
                 "Errore durante assegnazione PlayFab."
             )
-
-
 
 
 
