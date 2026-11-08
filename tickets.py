@@ -1,8 +1,7 @@
 import discord
 
 from database import get_config
-from views import TicketTypeView
-
+from views import TicketDashboardView
 
 
 async def ticket_channel_created(
@@ -11,30 +10,19 @@ async def ticket_channel_created(
 
     config = await get_config()
 
-
     if not config:
         return
 
-
-
     try:
-
         ticket_category = int(
             config[4]
         )
 
     except:
-
         return
-
-
-
-    # controlla se il canale è nella categoria ticket
 
     if channel.category_id != ticket_category:
         return
-
-
 
     embed = discord.Embed(
         title="Ticket Support",
@@ -42,16 +30,11 @@ async def ticket_channel_created(
         """
 Perché hai creato questo ticket?
 
-Seleziona una delle opzioni:
-        
-🛠 Supporto
-👮 Helper/Staff Application
-🎨 Creator Cosmetic
+Clicca il pulsante qui sotto per aprire il ticket.
         """
     )
 
-
     await channel.send(
         embed=embed,
-        view=TicketTypeView()
+        view=TicketDashboardView()
     )
