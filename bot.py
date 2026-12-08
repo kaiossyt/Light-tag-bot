@@ -5,6 +5,7 @@ from discord.ext import commands
 from discord import app_commands
 
 from config import TOKEN
+
 from database import (
     init_db,
     get_config,
@@ -13,6 +14,7 @@ from database import (
 )
 
 from modals import SetupModal
+
 from tickets import ticket_channel_created
 
 from views import (
@@ -29,21 +31,22 @@ from photon import (
 
 intents = discord.Intents.all()
 
-
 bot = commands.Bot(
     command_prefix="!",
     intents=intents
 )
 
 
+# ==========================================
+# BOT READY
+# ==========================================
+
 @bot.event
 async def on_ready():
 
     await init_db()
 
-    print(
-        f"Online come {bot.user}"
-    )
+    print(f"Online come {bot.user}")
 
     bot.add_view(
         TicketDashboardView()
@@ -65,13 +68,15 @@ async def on_ready():
             f"Comandi caricati: {len(synced)}"
         )
 
-    except Exception as e:
+    except Exception as error:
 
-        print(e)
+        print(
+            f"Errore sincronizzazione comandi: {error}"
+        )
 
 
 # ==========================================
-# EXISTING SETUP COMMAND
+# SETUP COMMAND
 # ==========================================
 
 @bot.tree.command(
@@ -82,6 +87,15 @@ async def setup(
     interaction: discord.Interaction
 ):
 
+    if interaction.guild is None:
+
+        await interaction.response.send_message(
+            "Questo comando può essere utilizzato solo in un server.",
+            ephemeral=True
+        )
+
+        return
+
     if not interaction.user.guild_permissions.administrator:
 
         await interaction.response.send_message(
@@ -91,13 +105,27 @@ async def setup(
 
         return
 
-    await interaction.response.send_modal(
-        SetupModal()
-    )
+    try:
+
+        await interaction.response.send_modal(
+            SetupModal()
+        )
+
+    except discord.NotFound:
+
+        print(
+            "Setup: interazione Discord scaduta."
+        )
+
+    except discord.HTTPException as error:
+
+        print(
+            f"Setup: errore Discord: {error}"
+        )
 
 
 # ==========================================
-# EXISTING TICKET PANEL COMMAND
+# TICKET PANEL COMMAND
 # ==========================================
 
 @bot.tree.command(
@@ -213,13 +241,11 @@ async def photonsetup(
 
     try:
 
-        # Verifica che le credenziali funzionino
         await get_photon_stats(
             app_id,
             analytics_token
         )
 
-        # Salva la configurazione solo dopo il test
         await save_photon_config(
             interaction.guild.id,
             app_id,
@@ -362,7 +388,7 @@ async def players(
 
         embed.add_field(
             name="Regional Statistics",
-            value=region_text[:1024],
+            value=region_text[:1024] or "Nessun dato disponibile",
             inline=False
         )
 
@@ -398,7 +424,7 @@ async def players(
 
 
 # ==========================================
-# EXISTING CHANNEL EVENT
+# CHANNEL EVENT
 # ==========================================
 
 @bot.event
@@ -410,7 +436,7 @@ async def on_guild_channel_create(channel):
 
 
 # ==========================================
-# EXISTING PING COMMAND
+# PING COMMAND
 # ==========================================
 
 @bot.tree.command(
@@ -430,6 +456,4 @@ async def ping(
 # START BOT
 # ==========================================
 
-bot.run(
-    TOKEN
-)
+bot.run(TOKEN)
